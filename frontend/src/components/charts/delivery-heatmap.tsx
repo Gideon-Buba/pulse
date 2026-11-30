@@ -8,7 +8,7 @@ import type { JSX } from 'react';
  */
 export const DELIVERY_COLORS = {
   completed: '#B7E4B0',
-  inProgress: '#BFBFBF',
+  inProgress: '#FED9D6', // Impact View's in-progress light red — grey read too close to the not-started track
   delayed: '#D53127',
   notStarted: '#EDEDED',
 } as const;

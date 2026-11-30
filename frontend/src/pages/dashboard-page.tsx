@@ -1,8 +1,15 @@
 import { useMemo, useRef, useState, type JSX } from 'react';
 import { Link } from 'react-router-dom';
+import { ChevronDown, ChevronsDownUp, ChevronsUpDown, MoreHorizontal, Printer, Search, X } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { api } from '@/lib/api';
 import { useApiQuery } from '@/hooks/use-api-query';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   DeliveryHeatmapBar,
@@ -11,7 +18,6 @@ import {
   delayedLabel,
   type MilestoneCounts,
 } from '@/components/charts/delivery-heatmap';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatDate, truncate } from '@/lib/format';
 import type { LGate, RagStatus } from '@/types/api';
 import './dashboard.css';
@@ -294,16 +300,12 @@ export default function DashboardPage(): JSX.Element {
         <div className="nd-hero">
           <h1>
             Transformation Working Group
-            <span>Initiative status dashboard</span>
+            <span>Initiative status across every workstream</span>
           </h1>
           <div className="nd-asat">
             Data as at
             <b>{asAt ? formatDate(asAt) : '—'}</b>
           </div>
-        </div>
-        <div className="nd-hrule">
-          <span className="g" />
-          <span className="r" />
         </div>
 
         {loading ? (
@@ -373,46 +375,99 @@ export default function DashboardPage(): JSX.Element {
 
             <div className="nd-ctrl">
               <div className="nd-crow">
-                <span className="nd-clab">Status</span>
-                {HEALTH_ORDER.map((h) => (
-                  <button key={h} type="button" className={`nd-chip${filters.status.has(h) ? ' on' : ''}`} onClick={() => toggleStatus(h)}>
-                    <i style={{ background: `var(--nd-${h})` }} />
-                    {HEALTH_LABEL[h]}
-                    <span className="ct">{counts.byHealthAll[h]}</span>
-                  </button>
-                ))}
-                <button type="button" className={`nd-chip${filters.decisionOnly ? ' on' : ''}`} onClick={toggleDecision}>
-                  <i style={{ background: 'var(--nd-over)' }} />
+                <div className="nd-searchwrap">
+                  <Search className="nd-searchicon" aria-hidden="true" />
+                  <input
+                    className="nd-search"
+                    type="search"
+                    placeholder="Search initiatives"
+                    aria-label="Search initiative, workstream or update text"
+                    value={filters.query}
+                    onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
+                  />
+                </div>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" className={`nd-btn nd-dd${filters.status.size ? ' on' : ''}`}>
+                      Status
+                      {filters.status.size > 0 && <span className="nd-badge">{filters.status.size}</span>}
+                      <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-56">
+                    {HEALTH_ORDER.map((h) => (
+                      <DropdownMenuCheckboxItem
+                        key={h}
+                        checked={filters.status.has(h)}
+                        onSelect={(e) => e.preventDefault()}
+                        onCheckedChange={() => toggleStatus(h)}
+                      >
+                        <span className="nd-mdot" style={{ background: `var(--nd-${h})` }} />
+                        <span className="flex-1">{HEALTH_LABEL[h]}</span>
+                        <span className="text-xs tabular-nums text-muted-foreground">{counts.byHealthAll[h]}</span>
+                      </DropdownMenuCheckboxItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" className={`nd-btn nd-dd${filters.ws.size ? ' on' : ''}`}>
+                      Workstream
+                      {filters.ws.size > 0 && <span className="nd-badge">{filters.ws.size}</span>}
+                      <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-72">
+                    {workstreamOptions.map((w) => (
+                      <DropdownMenuCheckboxItem
+                        key={w.id}
+                        checked={filters.ws.has(w.id)}
+                        onSelect={(e) => e.preventDefault()}
+                        onCheckedChange={() => toggleWs(w.id)}
+                      >
+                        <span className="flex-1">{w.name}</span>
+                        <span className="text-xs tabular-nums text-muted-foreground">{w.n}</span>
+                      </DropdownMenuCheckboxItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                <button
+                  type="button"
+                  className={`nd-btn nd-dd${filters.decisionOnly ? ' on' : ''}`}
+                  aria-pressed={filters.decisionOnly}
+                  onClick={toggleDecision}
+                >
+                  <span className="nd-mdot" style={{ background: 'var(--nd-over)' }} />
                   Awaiting decision
-                  <span className="ct">{counts.decisionAll}</span>
+                  <span className="nd-ct">{counts.decisionAll}</span>
                 </button>
-              </div>
-              <div className="nd-crow">
-                <span className="nd-clab">Workstream</span>
-                {workstreamOptions.map((w) => (
-                  <button key={w.id} type="button" className={`nd-chip${filters.ws.has(w.id) ? ' on' : ''}`} onClick={() => toggleWs(w.id)}>
-                    {w.name}
-                    <span className="ct">{w.n}</span>
-                  </button>
-                ))}
-              </div>
-              <div className="nd-crow">
-                <input
-                  className="nd-search"
-                  type="search"
-                  placeholder="Search initiative, workstream, update text…"
-                  aria-label="Search"
-                  value={filters.query}
-                  onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
-                />
+
+                <span className="nd-spacer" />
+
+                <span className="nd-count">
+                  {isFiltered ? (
+                    <>
+                      <b>{shown.length}</b> of {rows.length}
+                    </>
+                  ) : (
+                    <>
+                      <b>{rows.length}</b> initiatives
+                    </>
+                  )}
+                </span>
+
                 <select className="nd-select" aria-label="Sort initiatives" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
-                  <option value="risk">Sort: risk first</option>
-                  <option value="prog">Sort: most advanced</option>
-                  <option value="least">Sort: least advanced</option>
-                  <option value="recent">Sort: most recent update</option>
-                  <option value="name">Sort: name A–Z</option>
-                  <option value="ws">Sort: workstream</option>
+                  <option value="risk">Risk first</option>
+                  <option value="prog">Most advanced</option>
+                  <option value="least">Least advanced</option>
+                  <option value="recent">Latest update</option>
+                  <option value="name">Name (A–Z)</option>
+                  <option value="ws">Workstream</option>
                 </select>
+
                 <div className="nd-viewtog" role="group" aria-label="Display">
                   {(['grid', 'list', 'compact'] as ViewMode[]).map((v) => (
                     <button key={v} type="button" className={view === v ? 'on' : ''} onClick={() => setView(v)}>
@@ -420,30 +475,62 @@ export default function DashboardPage(): JSX.Element {
                     </button>
                   ))}
                 </div>
-                <button type="button" className="nd-btn" onClick={toggleExpandAll}>
-                  {openIds.size >= shown.length && shown.length > 0 ? 'Collapse all' : 'Expand all'}
-                </button>
-                <button type="button" className="nd-btn" onClick={() => window.print()}>
-                  Print
-                </button>
-                {isFiltered && (
-                  <button type="button" className="nd-btn" onClick={clearFilters}>
-                    Clear filters
-                  </button>
-                )}
-                <span className="nd-spacer" />
-                <span className="nd-count">
-                  {isFiltered ? (
-                    <>
-                      Showing <b>{shown.length}</b> of {rows.length} initiatives
-                    </>
-                  ) : (
-                    <>
-                      <b>{rows.length}</b> initiatives · {workstreamOptions.length} workstreams
-                    </>
-                  )}
-                </span>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" className="nd-btn nd-icon" aria-label="More options">
+                      <MoreHorizontal className="h-4 w-4" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-44">
+                    <DropdownMenuItem onSelect={toggleExpandAll}>
+                      {openIds.size >= shown.length && shown.length > 0 ? (
+                        <ChevronsDownUp className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronsUpDown className="h-3.5 w-3.5" />
+                      )}
+                      {openIds.size >= shown.length && shown.length > 0 ? 'Collapse all' : 'Expand all'}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => window.print()}>
+                      <Printer className="h-3.5 w-3.5" /> Print
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
+
+              {isFiltered && (
+                <div className="nd-active">
+                  {[...filters.status].map((h) => (
+                    <button key={h} type="button" className="nd-tag" onClick={() => toggleStatus(h)}>
+                      <span className="nd-mdot" style={{ background: `var(--nd-${h})` }} />
+                      {HEALTH_LABEL[h]}
+                      <X className="h-3 w-3" />
+                    </button>
+                  ))}
+                  {[...filters.ws].map((id) => (
+                    <button key={id} type="button" className="nd-tag" onClick={() => toggleWs(id)}>
+                      {wsNameById.get(id) ?? 'Workstream'}
+                      <X className="h-3 w-3" />
+                    </button>
+                  ))}
+                  {filters.decisionOnly && (
+                    <button type="button" className="nd-tag" onClick={toggleDecision}>
+                      <span className="nd-mdot" style={{ background: 'var(--nd-over)' }} />
+                      Awaiting decision
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                  {filters.query.trim() && (
+                    <button type="button" className="nd-tag" onClick={() => setFilters((f) => ({ ...f, query: '' }))}>
+                      &ldquo;{filters.query.trim()}&rdquo;
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                  <button type="button" className="nd-clear" onClick={clearFilters}>
+                    Clear all
+                  </button>
+                </div>
+              )}
             </div>
 
             <section className="nd-section">
@@ -451,7 +538,8 @@ export default function DashboardPage(): JSX.Element {
               {workstreamBars.length === 0 ? (
                 <div className="nd-empty">No initiatives match these filters.</div>
               ) : (
-                workstreamBars.map((w) => (
+                <div className="nd-wsbars">
+                {workstreamBars.map((w) => (
                   <button key={w.id} type="button" className="nd-wsrow" onClick={() => toggleWs(w.id)}>
                     <div className="nd-wshead">
                       <span className="nd-wsname">{w.name}</span>
@@ -476,7 +564,8 @@ export default function DashboardPage(): JSX.Element {
                       ))}
                     </div>
                   </button>
-                ))
+                ))}
+                </div>
               )}
             </section>
 
@@ -538,63 +627,67 @@ export default function DashboardPage(): JSX.Element {
                 </div>
               )}
             </section>
+
+            <section className="nd-section">
+              <h2>
+                Delivery heatmap <em>{heatmapHeadline}</em>
+              </h2>
+              <div className="nd-heat">
+                <div className="nd-heat-head">
+                  <DeliveryHeatmapLegend />
+                  {asAt && <span className="text-xs text-muted-foreground">As at {formatDate(asAt)}</span>}
+                </div>
+                {loadingMilestones ? (
+                  <div className="p-5">
+                    <Skeleton className="h-64 w-full" />
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table>
+                      <colgroup>
+                        <col className="w-[34%]" />
+                        <col className="w-[16%]" />
+                        <col className="w-[17%]" />
+                        <col className="w-[7%]" />
+                        <col className="w-[8%]" />
+                        <col />
+                      </colgroup>
+                      <thead>
+                        <tr>
+                          <th>Initiative</th>
+                          <th>Workstream</th>
+                          <th>Milestone delivery</th>
+                          <th className="num">Done</th>
+                          <th className="num">Delayed</th>
+                          <th>Remarks</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {heatmapRows.map((row) => (
+                          <tr key={row.id}>
+                            <td>
+                              <Link to={`/initiatives/${row.id}`} className="font-medium text-foreground hover:text-primary">
+                                {row.title}
+                              </Link>
+                            </td>
+                            <td className="text-muted-foreground">{row.workstreamName}</td>
+                            <td>
+                              <DeliveryHeatmapBar counts={row.counts} />
+                            </td>
+                            <td className="num text-foreground">{doneLabel(row.counts)}</td>
+                            <td className="num text-foreground">{delayedLabel(row.counts)}</td>
+                            <td className="truncate text-muted-foreground" title={row.remark}>{row.remark}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </section>
           </>
         )}
       </div>
-
-      {/* milestone delivery heatmap — kept as previously built, unstyled to match the sections above */}
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <CardTitle>Delivery heatmap</CardTitle>
-              <CardDescription>{heatmapHeadline}</CardDescription>
-            </div>
-            {asAt && <span className="shrink-0 text-xs text-muted-foreground">As at {formatDate(asAt)}</span>}
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {loadingInitiatives || loadingMilestones ? (
-            <Skeleton className="h-96 w-full" />
-          ) : (
-            <>
-              <DeliveryHeatmapLegend />
-              <div className="overflow-x-auto rounded-md border border-border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Initiative</TableHead>
-                      <TableHead>Workstream</TableHead>
-                      <TableHead className="w-[200px]">Milestone delivery</TableHead>
-                      <TableHead className="text-right">Done</TableHead>
-                      <TableHead className="text-right">Delayed</TableHead>
-                      <TableHead>Remarks</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {heatmapRows.map((row) => (
-                      <TableRow key={row.id}>
-                        <TableCell className="max-w-[220px]">
-                          <Link to={`/initiatives/${row.id}`} className="font-medium text-foreground hover:text-primary hover:underline">
-                            {row.title}
-                          </Link>
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap text-muted-foreground">{row.workstreamName}</TableCell>
-                        <TableCell>
-                          <DeliveryHeatmapBar counts={row.counts} />
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums text-foreground">{doneLabel(row.counts)}</TableCell>
-                        <TableCell className="text-right tabular-nums text-foreground">{delayedLabel(row.counts)}</TableCell>
-                        <TableCell className="max-w-xs truncate text-muted-foreground">{row.remark}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
     </div>
   );
 }
@@ -612,7 +705,7 @@ function InitiativeCard({
   onToggle: () => void;
   registerRef: (el: HTMLElement | null) => void;
 }): JSX.Element {
-  const updatedLabel = row.updatedAt ? `Updated ${formatDate(row.updatedAt)}` : 'No update date';
+  const updatedLabel = row.updatedAt ? `Updated ${formatDate(row.updatedAt)}` : 'No update yet';
   const n = lgateNum(row.lgate);
 
   const pill = (
@@ -703,7 +796,7 @@ function InitiativeCard({
     </div>
   ) : null;
 
-  const more = <span className="nd-more">{open ? 'Close ▲' : 'Detail ▼'}</span>;
+  const more = <span className="nd-more">{open ? 'Close' : 'Details'}</span>;
 
   if (view === 'list') {
     return (

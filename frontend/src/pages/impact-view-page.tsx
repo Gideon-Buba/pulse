@@ -112,6 +112,13 @@ export default function ImpactViewPage(): JSX.Element {
         Impact across initiatives
       </SectionHeading>
 
+      <div className="rounded-md border-l-4 border-l-(--slide-accent) bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        The delivery heatmap&rsquo;s &ldquo;Initiative progress&rdquo; dot and &ldquo;Read&rdquo; column are a
+        human editorial judgment call in the original deck, not something Pulse&rsquo;s data can reproduce — ours
+        are computed directly from each initiative&rsquo;s current status instead, so read them as status, not
+        as a curated risk call.
+      </div>
+
       {error && (
         <div className="rounded-md bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {error}

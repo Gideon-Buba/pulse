@@ -19,7 +19,9 @@ export async function buildImpactInitiativeRow(init: Initiative): Promise<Impact
     api.updates.listForInitiative(init.id),
   ]);
 
-  const sortedUpdates = [...updates].sort((a, b) => b.meeting_date.localeCompare(a.meeting_date));
+  const sortedUpdates = [...updates].sort(
+    (a, b) => b.update_date.localeCompare(a.update_date) || b.created_at.localeCompare(a.created_at),
+  );
   const sameAsLastTwg =
     sortedUpdates.length >= 2 &&
     sortedUpdates[0].latest_update.trim() === sortedUpdates[1].latest_update.trim();

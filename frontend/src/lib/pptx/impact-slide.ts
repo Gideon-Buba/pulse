@@ -8,8 +8,7 @@ import { HEADER_ICON_SVG, NRS_LOGO_JPEG } from './assets';
  * exact colors, fonts, column layout, status legend, header icons, the NRS
  * logo and the closing delivery-heatmap slide — all pulled from the source
  * decks' theme and measured shape geometry. Deliberately NOT replicated: the
- * off-canvas yellow "challenge" sticky notes (a fidelity/effort tradeoff, see
- * the Exports page for the note to the user) and the heatmap's "Initiative
+ * off-canvas yellow "challenge" sticky notes (a fidelity/effort tradeoff) and the heatmap's "Initiative
  * progress" dot / "Read" one-liner, which in the source deck are a human's
  * curated judgment call rather than something derivable from stored fields —
  * ours are computed from each initiative's own `status` instead (see
@@ -632,7 +631,7 @@ function addImpactSlide(
 // ("Stalled – DSA pending", "Recovering debt", ...). Neither is derivable from
 // what Pulse stores. Instead we compute both directly from the initiative's own
 // `status` field — literally "according to the current status of the
-// initiative" — and disclose that on the Exports page rather than pretend to
+// initiative" — and disclose that on the Impact View page rather than pretend to
 // match the original's editorial judgment.
 
 const PROGRESS_DOT: Record<RagStatus, { fill: string; ring?: string }> = {
@@ -644,7 +643,7 @@ const PROGRESS_DOT: Record<RagStatus, { fill: string; ring?: string }> = {
 
 const MILESTONE_BAR_COLOR = {
   completed: 'B7E4B0',
-  inProgress: 'BFBFBF',
+  inProgress: 'FED9D6', // matches STATUS_COLOR['In progress'] — grey read too close to the not-started track
   delayed: 'D53127',
   track: 'EDEDED',
   trackBorder: 'E4E4E4',

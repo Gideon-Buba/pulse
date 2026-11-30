@@ -22,7 +22,7 @@ const DOT: Record<RagStatus, string> = {
   'Delayed/at risk': 'bg-rag-delayed',
 };
 
-/** Oldest → newest strip of status dots, one per TWG meeting the milestone was reported at. */
+/** Oldest → newest strip of status dots, one per update that reported on the milestone. */
 function StatusTrail({ entries }: { entries: MilestoneHistoryEntry[] }): JSX.Element {
   const chronological = [...entries].reverse();
   return (
@@ -30,7 +30,7 @@ function StatusTrail({ entries }: { entries: MilestoneHistoryEntry[] }): JSX.Ele
       {chronological.map((e) => (
         <span
           key={e.id}
-          title={`${formatDate(e.meeting_date)}: ${e.status}`}
+          title={`${formatDate(e.update_date)}: ${e.status}`}
           className={cn('h-2.5 w-6 rounded-sm', DOT[e.status])}
         />
       ))}
@@ -64,7 +64,7 @@ function HistoryBody({
   if (!data || data.length === 0) {
     return (
       <p className="py-6 text-center text-sm text-muted-foreground">
-        No TWG update has reported on this milestone yet.
+        No update has reported on this milestone. Milestone status is now edited on the milestone itself.
       </p>
     );
   }
@@ -73,7 +73,7 @@ function HistoryBody({
     <div className="space-y-4">
       <div className="space-y-1.5">
         <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Status by meeting (oldest → newest)
+          Status by update (oldest → newest)
         </div>
         <StatusTrail entries={data} />
       </div>
@@ -85,12 +85,12 @@ function HistoryBody({
               className={cn('absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-background', DOT[e.status])}
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-medium text-foreground">TWG {formatDate(e.meeting_date)}</span>
+              <span className="text-sm font-medium text-foreground">{formatDate(e.update_date)}</span>
               <StatusTransition from={e.previous_status} to={e.status} />
             </div>
             {e.is_current && (
               <span className="mt-1 inline-block rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">
-                Current milestone at this meeting
+                Current milestone at this update
               </span>
             )}
             {e.note && <p className="mt-1.5 text-sm text-foreground">{e.note}</p>}

@@ -8,8 +8,7 @@ export function fileSlug(name: string): string {
 
 /**
  * The single place `new pptxgen()` + `buildImpactDeck` + `pptx.writeFile`
- * happen — both the Exports page and the Impact View page's export buttons
- * go through this. `groups` must already be fully joined (milestones +
+ * happen — the Impact View page's export button goes through this. `groups` must already be fully joined (milestones +
  * update-history resolved into `ImpactInitiative[]`, see
  * `lib/build-impact-row.ts`); this function does no fetching of its own.
  */

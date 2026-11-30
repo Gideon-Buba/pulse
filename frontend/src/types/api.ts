@@ -148,7 +148,7 @@ export interface Submitter {
   role: UserRole;
 }
 
-/** One milestone reported on within an update. */
+/** One milestone reported on within an update (read-only history; new updates have none). */
 export interface UpdateMilestoneEntry {
   id: string;
   update_id: string;
@@ -169,7 +169,8 @@ export interface InitiativeUpdate {
   initiative_id: string;
   submitted_by: string | null;
   submitter: Submitter | null;
-  meeting_date: string;
+  /** YYYY-MM-DD: the day the update came in (Lagos time); for imported deck history, the TWG meeting date. */
+  update_date: string;
   status: RagStatus;
   previous_status: RagStatus | null;
   /** Null means "unchanged from before", not "cleared". */
@@ -182,55 +183,18 @@ export interface InitiativeUpdate {
   created_at: string;
 }
 
-export interface SubmitMilestoneEntryInput {
-  milestone_id: string;
-  is_current?: boolean;
-  status: RagStatus;
-  note?: string;
-  challenges?: string;
-}
-
+/** An initiative-level update. The server dates it, so there is no date field. */
 export interface SubmitUpdateInput {
-  meeting_date: string;
   status: RagStatus;
   target?: string;
   actual?: string;
   latest_update: string;
   decisions_needed?: string;
-  milestones?: SubmitMilestoneEntryInput[];
 }
 
 export interface MilestoneHistoryEntry extends UpdateMilestoneEntry {
-  meeting_date: string;
+  update_date: string;
   submitter: Submitter | null;
-}
-
-export interface MeetingSummary {
-  meeting_date: string;
-  initiatives_updated: number;
-  update_count: number;
-}
-
-export interface MeetingInitiative {
-  initiative_id: string;
-  title: string;
-  current_status: RagStatus;
-  update: InitiativeUpdate | null;
-  submission_count: number;
-}
-
-export interface MeetingWorkstream {
-  workstream_id: string;
-  workstream_name: string;
-  submitted_count: number;
-  initiatives: MeetingInitiative[];
-}
-
-export interface MeetingDetail {
-  meeting_date: string;
-  total_initiatives: number;
-  submitted_count: number;
-  workstreams: MeetingWorkstream[];
 }
 
 // ---------------------------------------------------------------------------
@@ -286,16 +250,6 @@ export interface UpdateUserInput {
   fullName?: string;
   role?: UserRole;
   workstreamId?: string | null;
-}
-
-export interface UsersAccessStatus {
-  configured: boolean;
-}
-
-export interface UnlockUsersSectionResponse {
-  ticket: string;
-  /** Unix epoch milliseconds. */
-  expiresAt: number;
 }
 
 export interface ResetLinkResponse {

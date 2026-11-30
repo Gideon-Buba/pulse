@@ -1,8 +1,6 @@
 import { useState, type JSX } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
-  CalendarClock,
-  Download,
   LayoutDashboard,
   Layers,
   ListChecks,
@@ -46,18 +44,10 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: 'TWG cycle',
-    items: [
-      { to: '/meetings', label: 'TWG Meetings', icon: CalendarClock, end: false },
-      { to: '/exports', label: 'Exports', icon: Download, end: false },
-    ],
-  },
-  {
     label: 'Admin',
     items: [
-      // Admin-only, and additionally locked behind the Users-section access
-      // code once opened — see `UsersAccessGate`. Hidden rather than disabled
-      // for everyone else: there is nothing for them to do there.
+      // Admin-only. Hidden rather than disabled for everyone else: there is
+      // nothing for them to do there.
       { to: '/users', label: 'Users', icon: Users, end: false, roles: ['admin'] },
     ],
   },

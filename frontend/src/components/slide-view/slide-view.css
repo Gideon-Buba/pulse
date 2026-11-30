@@ -1,6 +1,5 @@
 /*
- * Scoped to the Impact View page and the Exports page preview strips (root
- * .slide-view wrapper) — reproduces the real NRS TWG deck's visual language
+ * Scoped to the Impact View page (root .slide-view wrapper) — reproduces the real NRS TWG deck's visual language
  * (see lib/pptx/impact-slide.ts, the authoritative pixel-measured spec).
  * Tokens are namespaced --slide-* and every rule is scoped under .slide-view
  * so nothing here leaks into the rest of the app, same convention as
@@ -269,24 +268,6 @@
   height: 10px;
   border-radius: 9999px;
   flex-shrink: 0;
-}
-
-/* ---- preview strip (Exports page) ---- */
-.slide-preview-strip {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  background: var(--slide-header-band);
-  border-radius: 4px;
-}
-.slide-preview-strip__chip {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 600;
-  color: #fff;
 }
 
 .slide-scroll {
