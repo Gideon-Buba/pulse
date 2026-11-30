@@ -99,6 +99,14 @@ export class WorkstreamsService {
   async archive(accessToken: string, id: string): Promise<Workstream> {
     const client = this.supabase.getClientForToken(accessToken);
 
+    const { data: existing, error: findError } = await client
+      .from('workstreams')
+      .select('name')
+      .eq('id', id)
+      .maybeSingle();
+    if (findError) throw new InternalServerErrorException(findError.message);
+    if (!existing) throw new NotFoundException(`Workstream ${id} not found.`);
+
     const { count, error: countError } = await client
       .from('initiatives')
       .select('id', { count: 'exact', head: true })
@@ -107,7 +115,8 @@ export class WorkstreamsService {
     if (countError) throw new InternalServerErrorException(countError.message);
     if (count && count > 0) {
       throw new ConflictException(
-        `Workstream ${id} still has ${count} active initiative${count === 1 ? '' : 's'} — archive or reassign them first.`,
+        `${existing.name} still has ${count} active initiative${count === 1 ? '' : 's'}. ` +
+          'Move them to another workstream or archive them first.',
       );
     }
 

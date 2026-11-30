@@ -261,7 +261,7 @@ export default function WorkstreamsPage(): JSX.Element {
     }
   }
 
-  function renderActions(ws: Workstream, index: number): JSX.Element | null {
+  function renderActions(ws: Workstream, index: number, activeCount: number): JSX.Element | null {
     if (!canManage) return null;
     if (ws.archived_at) {
       return (
@@ -308,7 +308,7 @@ export default function WorkstreamsPage(): JSX.Element {
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuContent align="end" className="w-60">
             <WorkstreamFormDialog
               workstream={ws}
               trigger={
@@ -324,23 +324,38 @@ export default function WorkstreamsPage(): JSX.Element {
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <ConfirmActionDialog
-              trigger={
-                <DropdownMenuItem
-                  onSelect={(e) => e.preventDefault()}
-                  className="text-destructive focus:text-destructive"
-                >
-                  <Archive className="h-3.5 w-3.5" /> Archive
-                </DropdownMenuItem>
-              }
-              title={`Archive ${ws.name}?`}
-              description="It'll be hidden from lists but not deleted — you can restore it later. Refuses if it still has active initiatives."
-              confirmLabel="Archive"
-              destructive
-              successMessage="Workstream archived."
-              onConfirm={() => api.workstreams.archive(ws.id)}
-              onDone={refreshAll}
-            />
+            {activeCount > 0 ? (
+              // The API refuses to archive a workstream with active
+              // initiatives; say so up front rather than letting it fail.
+              <DropdownMenuItem disabled className="items-start">
+                <Archive className="mt-0.5 h-3.5 w-3.5" />
+                <span>
+                  Archive
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                    Has {activeCount} active initiative{activeCount === 1 ? '' : 's'}: move or archive{' '}
+                    {activeCount === 1 ? 'it' : 'them'} first
+                  </span>
+                </span>
+              </DropdownMenuItem>
+            ) : (
+              <ConfirmActionDialog
+                trigger={
+                  <DropdownMenuItem
+                    onSelect={(e) => e.preventDefault()}
+                    className="text-destructive focus:text-destructive"
+                  >
+                    <Archive className="h-3.5 w-3.5" /> Archive
+                  </DropdownMenuItem>
+                }
+                title={`Archive ${ws.name}?`}
+                description="It'll be hidden from lists but not deleted, and you can restore it later."
+                confirmLabel="Archive"
+                destructive
+                successMessage="Workstream archived."
+                onConfirm={() => api.workstreams.archive(ws.id)}
+                onDone={refreshAll}
+              />
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -580,7 +595,7 @@ export default function WorkstreamsPage(): JSX.Element {
                       <LastUpdateCell stats={stats} />
                     </div>
 
-                    <div className="flex justify-start pl-9 lg:justify-end lg:pl-0">{renderActions(ws, index)}</div>
+                    <div className="flex justify-start pl-9 lg:justify-end lg:pl-0">{renderActions(ws, index, stats.initiatives.length)}</div>
                   </div>
                   {isOpen && renderExpanded(ws, stats)}
                 </div>
