@@ -17,9 +17,9 @@ export class UpdatesController {
   @Get()
   @ApiOperation({
     summary:
-      'List the fortnightly update history for an initiative, newest TWG meeting first. Each ' +
-      'update includes who submitted it, the status it moved from, and the milestones the lead ' +
-      'reported on. The full audit trail is readable by everyone authenticated.',
+      'List the update history for an initiative, newest first. Each update includes the day ' +
+      'it came in, who submitted it, and the status it moved from. The full audit trail is ' +
+      'readable by every approved user.',
   })
   @ApiParam({ name: 'id', description: 'Initiative id (uuid).' })
   @ApiResponse({ status: 200, type: [InitiativeUpdateDto] })
@@ -32,19 +32,18 @@ export class UpdatesController {
   @UseGuards(WorkstreamScopeGuard)
   @ApiOperation({
     summary:
-      'Submit a fortnightly update for an initiative, optionally with per-milestone detail ' +
-      '(the current milestone plus any others reported on). This is the append-only path leads ' +
-      'use instead of editing the initiative directly — triggers promote the newest submission ' +
-      'onto the initiative and milestone snapshots. The update and its milestone entries are ' +
-      'saved together or not at all.',
+      'Submit an update on an initiative as a whole: its status, progress narrative and any ' +
+      'decision needed. It is dated automatically with the day it comes in (Lagos time), so no ' +
+      'date is sent. This is the append-only path leads use instead of editing the initiative ' +
+      "directly: the newest update becomes the initiative's current status and narrative.",
   })
   @ApiParam({ name: 'id', description: 'Initiative id (uuid).' })
   @ApiResponse({ status: 201, type: InitiativeUpdateDto })
   @ApiResponse({
     status: 400,
     description:
-      'Invalid body: e.g. a milestone that is not under this initiative, the same milestone ' +
-      'listed twice, or more than one milestone flagged is_current.',
+      'Invalid body: e.g. a missing latest_update, an unknown status, or an unexpected field ' +
+      '(meeting_date and milestones are no longer accepted).',
   })
   @ApiResponse({
     status: 403,

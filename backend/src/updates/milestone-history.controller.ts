@@ -20,8 +20,10 @@ export class MilestoneHistoryController {
   @Get()
   @ApiOperation({
     summary:
-      'Show how one milestone has progressed across TWG meetings: every update that reported ' +
-      'on it, newest first, with the status it moved from and to, the note, and who submitted it.',
+      'Read-only history of one milestone from updates that reported on it, newest first, with ' +
+      'the status it moved from and to, the note, and who submitted it. Updates no longer ' +
+      'include milestones (admins/SMO edit milestone status directly), so this only covers ' +
+      'entries filed before that change.',
   })
   @ApiParam({ name: 'initiativeId', description: 'Parent initiative id (uuid).' })
   @ApiParam({ name: 'milestoneId', description: 'Milestone id (uuid).' })

@@ -1,7 +1,7 @@
 {
   "name": "pulse-api",
   "version": "0.1.0",
-  "description": "Pulse API — NRS TWG Initiative Tracker",
+  "description": "Pulse API \u2014 NRS TWG Initiative Tracker",
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
@@ -12,11 +12,14 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "lint": "eslint \"{src,test,scripts}/**/*.ts\" --fix",
-    "users:set-code": "ts-node -P tsconfig.json scripts/set-users-access-code.ts",
     "openapi": "ts-node -P tsconfig.json scripts/generate-openapi.ts",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "dev:seed-users": "ts-node -P tsconfig.json scripts/seed-dev-users.ts",
+    "db:start": "cd .. && npx -y supabase@latest start",
+    "db:stop": "cd .. && npx -y supabase@latest stop",
+    "db:reset": "cd .. && npx -y supabase@latest db reset && cd backend && npm run dev:seed-users"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.1",

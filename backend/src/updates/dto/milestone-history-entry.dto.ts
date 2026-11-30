@@ -4,9 +4,9 @@ import { SubmitterDto, UpdateMilestoneEntryDto } from './initiative-update.dto';
 /** One point in a milestone's history: an entry plus the context of the update it came from. */
 export class MilestoneHistoryEntryDto extends UpdateMilestoneEntryDto {
   @ApiProperty({
-    description: 'The TWG meeting date (YYYY-MM-DD) of the update this entry was part of.',
+    description: 'The date (YYYY-MM-DD) of the update this entry was part of.',
   })
-  meeting_date!: string;
+  update_date!: string;
 
   @ApiPropertyOptional({
     type: SubmitterDto,

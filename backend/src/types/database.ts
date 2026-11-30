@@ -112,6 +112,7 @@ export type InitiativeUpdate = {
   id: string;
   initiative_id: string;
   submitted_by: string | null;
+  /** The date this update is for: submission day (Lagos time, DB default) or, for imported history, the TWG meeting date. Exposed by the API as `update_date`. */
   meeting_date: string; // date
   status: RagStatus;
   target: string | null;
@@ -158,21 +159,11 @@ export type WorkstreamSummary = {
 /** Payload shape a workstream lead submits fortnightly (maps to initiative_updates insert). */
 export type SubmitUpdateInput = {
   initiative_id: string;
-  meeting_date: string;
   status: RagStatus;
   target?: string;
   actual?: string;
   latest_update: string;
   decisions_needed?: string;
-};
-
-/** One element of the `p_milestones` jsonb array for submit_initiative_update. */
-export type SubmitMilestoneEntryInput = {
-  milestone_id: string;
-  is_current: boolean;
-  status: RagStatus;
-  note: string | null;
-  challenges: string | null;
 };
 
 /**
@@ -242,16 +233,17 @@ export type Database = {
       };
       initiative_updates: {
         Row: InitiativeUpdate;
-        Insert: Omit<InitiativeUpdate, 'id' | 'created_at'> & {
+        Insert: Omit<InitiativeUpdate, 'id' | 'created_at' | 'meeting_date'> & {
           id?: string;
+          meeting_date?: string; // defaults to today (Lagos time), migration 008
         };
         Update: Partial<Omit<InitiativeUpdate, 'id' | 'created_at'>>;
         Relationships: [];
       };
       initiative_update_milestones: {
         Row: InitiativeUpdateMilestone;
-        // Inserted only via the submit_initiative_update RPC; title and
-        // previous_status are filled in by trigger.
+        // Read-only history since migration 008 (updates are initiative-level
+        // now). Title and previous_status were filled in by trigger.
         Insert: Omit<
           InitiativeUpdateMilestone,
           'id' | 'created_at' | 'milestone_title' | 'previous_status'
@@ -270,13 +262,11 @@ export type Database = {
       submit_initiative_update: {
         Args: {
           p_initiative_id: string;
-          p_meeting_date: string;
           p_status: RagStatus;
           p_latest_update: string;
           p_target?: string | null;
           p_actual?: string | null;
           p_decisions_needed?: string | null;
-          p_milestones?: SubmitMilestoneEntryInput[];
         };
         Returns: string; // new initiative_updates.id
       };

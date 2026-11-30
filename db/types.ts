@@ -111,6 +111,7 @@ export type InitiativeUpdate = {
   id: string;
   initiative_id: string;
   submitted_by: string | null;
+  /** The date this update is for: submission day (Lagos time, DB default) or, for imported history, the TWG meeting date. Exposed by the API as `update_date`. */
   meeting_date: string; // date
   status: RagStatus;
   target: string | null;
@@ -133,7 +134,6 @@ export type WorkstreamSummary = {
 /** Payload shape a workstream lead submits fortnightly (maps to initiative_updates insert). */
 export type SubmitUpdateInput = {
   initiative_id: string;
-  meeting_date: string;
   status: RagStatus;
   target?: string;
   actual?: string;
@@ -215,8 +215,9 @@ export type Database = {
       };
       initiative_updates: {
         Row: InitiativeUpdate;
-        Insert: Omit<InitiativeUpdate, "id" | "created_at"> & {
+        Insert: Omit<InitiativeUpdate, "id" | "created_at" | "meeting_date"> & {
           id?: string;
+          meeting_date?: string; // defaults to today (Lagos time), migration 008
         };
         Update: Partial<Omit<InitiativeUpdate, "id" | "created_at">>;
         Relationships: [];

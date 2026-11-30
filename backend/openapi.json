@@ -1027,7 +1027,7 @@
             "bearer": []
           }
         ],
-        "summary": "List the fortnightly update history for an initiative, newest TWG meeting first. Each update includes who submitted it, the status it moved from, and the milestones the lead reported on. The full audit trail is readable by everyone authenticated.",
+        "summary": "List the update history for an initiative, newest first. Each update includes the day it came in, who submitted it, and the status it moved from. The full audit trail is readable by every approved user.",
         "tags": [
           "updates"
         ]
@@ -1067,7 +1067,7 @@
             }
           },
           "400": {
-            "description": "Invalid body: e.g. a milestone that is not under this initiative, the same milestone listed twice, or more than one milestone flagged is_current."
+            "description": "Invalid body: e.g. a missing latest_update, an unknown status, or an unexpected field (meeting_date and milestones are no longer accepted)."
           },
           "403": {
             "description": "Caller is a workstream_lead submitting for an initiative outside their workstream."
@@ -1081,7 +1081,7 @@
             "bearer": []
           }
         ],
-        "summary": "Submit a fortnightly update for an initiative, optionally with per-milestone detail (the current milestone plus any others reported on). This is the append-only path leads use instead of editing the initiative directly — triggers promote the newest submission onto the initiative and milestone snapshots. The update and its milestone entries are saved together or not at all.",
+        "summary": "Submit an update on an initiative as a whole: its status, progress narrative and any decision needed. It is dated automatically with the day it comes in (Lagos time), so no date is sent. This is the append-only path leads use instead of editing the initiative directly: the newest update becomes the initiative's current status and narrative.",
         "tags": [
           "updates"
         ]
@@ -1133,198 +1133,9 @@
             "bearer": []
           }
         ],
-        "summary": "Show how one milestone has progressed across TWG meetings: every update that reported on it, newest first, with the status it moved from and to, the note, and who submitted it.",
+        "summary": "Read-only history of one milestone from updates that reported on it, newest first, with the status it moved from and to, the note, and who submitted it. Updates no longer include milestones (admins/SMO edit milestone status directly), so this only covers entries filed before that change.",
         "tags": [
           "milestones"
-        ]
-      }
-    },
-    "/meetings": {
-      "get": {
-        "operationId": "MeetingsController_findAll",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/MeetingSummaryDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "List every TWG meeting date that has updates filed against it, newest first, with how many initiatives were updated.",
-        "tags": [
-          "meetings"
-        ]
-      }
-    },
-    "/meetings/{date}": {
-      "get": {
-        "operationId": "MeetingsController_findOne",
-        "parameters": [
-          {
-            "name": "date",
-            "required": true,
-            "in": "path",
-            "description": "TWG meeting date, YYYY-MM-DD.",
-            "schema": {
-              "example": "2026-08-18",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MeetingDetailDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Date is not in YYYY-MM-DD format."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Everything filed for one TWG meeting, grouped by workstream like the deck. Every active initiative is listed, so initiatives with no update for this meeting show up as gaps.",
-        "tags": [
-          "meetings"
-        ]
-      }
-    },
-    "/admin/users-access": {
-      "get": {
-        "operationId": "UsersAccessController_status",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UsersAccessStatusDto"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Caller is not an admin."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Whether a Users-section access code has been set on this deployment. Lets the UI say \"not configured yet\" instead of silently rejecting every code typed.",
-        "tags": [
-          "users-access"
-        ]
-      }
-    },
-    "/admin/users-access/unlock": {
-      "post": {
-        "operationId": "UsersAccessController_unlock",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UnlockUsersSectionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UnlockUsersSectionResponseDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Incorrect access code."
-          },
-          "403": {
-            "description": "Caller is not an admin."
-          },
-          "503": {
-            "description": "No access code has been configured yet — run `npm run users:set-code` in backend/."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Exchange the shared Users-section access code for a short-lived ticket (30 minutes). Send that ticket as the `x-pulse-users-access` header on every /admin/users request. This is a second factor on top of being an admin: signing in to Pulse is not enough to read or manage accounts.",
-        "tags": [
-          "users-access"
-        ]
-      }
-    },
-    "/admin/users-access/code": {
-      "post": {
-        "operationId": "UsersAccessController_changeCode",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChangeAccessCodeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Access code changed."
-          },
-          "400": {
-            "description": "The new code is shorter than 8 characters."
-          },
-          "401": {
-            "description": "The current access code is incorrect."
-          },
-          "403": {
-            "description": "Caller is not an admin."
-          },
-          "503": {
-            "description": "No access code has been configured yet."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Rotate the Users-section access code. Requires the current code — there is no \"forgot the access code\" flow by design. If it is lost, reset it server-side with `npm run users:set-code` in backend/.",
-        "tags": [
-          "users-access"
         ]
       }
     },
@@ -1332,15 +1143,6 @@
       "get": {
         "operationId": "UsersController_list",
         "parameters": [
-          {
-            "name": "x-pulse-users-access",
-            "in": "header",
-            "description": "Users-section access ticket from POST /admin/users-access/unlock. Expires after 30 minutes, after which the access code must be entered again.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "name": "status",
             "required": false,
@@ -1371,7 +1173,7 @@
             }
           },
           "403": {
-            "description": "Caller is not an admin, or has not unlocked the Users section."
+            "description": "Caller is not an admin."
           }
         },
         "security": [
@@ -1389,15 +1191,6 @@
       "post": {
         "operationId": "UsersController_approve",
         "parameters": [
-          {
-            "name": "x-pulse-users-access",
-            "in": "header",
-            "description": "Users-section access ticket from POST /admin/users-access/unlock. Expires after 30 minutes, after which the access code must be entered again.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "name": "id",
             "required": true,
@@ -1433,7 +1226,7 @@
             "description": "role is workstream_lead but no workstreamId was given."
           },
           "403": {
-            "description": "Caller is not an admin, or has not unlocked the Users section."
+            "description": "Caller is not an admin."
           },
           "404": {
             "description": "No account (or no workstream) with that id."
@@ -1457,15 +1250,6 @@
       "post": {
         "operationId": "UsersController_reject",
         "parameters": [
-          {
-            "name": "x-pulse-users-access",
-            "in": "header",
-            "description": "Users-section access ticket from POST /admin/users-access/unlock. Expires after 30 minutes, after which the access code must be entered again.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "name": "id",
             "required": true,
@@ -1498,7 +1282,7 @@
             }
           },
           "403": {
-            "description": "Caller is not an admin, or has not unlocked the Users section."
+            "description": "Caller is not an admin."
           },
           "404": {
             "description": "No account with that id."
@@ -1522,15 +1306,6 @@
       "patch": {
         "operationId": "UsersController_update",
         "parameters": [
-          {
-            "name": "x-pulse-users-access",
-            "in": "header",
-            "description": "Users-section access ticket from POST /admin/users-access/unlock. Expires after 30 minutes, after which the access code must be entered again.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "name": "id",
             "required": true,
@@ -1566,7 +1341,7 @@
             "description": "Nothing to update, or a lead was left without a workstream."
           },
           "403": {
-            "description": "Caller is not an admin, or has not unlocked the Users section."
+            "description": "Caller is not an admin."
           },
           "404": {
             "description": "No account (or no workstream) with that id."
@@ -1589,15 +1364,6 @@
         "operationId": "UsersController_remove",
         "parameters": [
           {
-            "name": "x-pulse-users-access",
-            "in": "header",
-            "description": "Users-section access ticket from POST /admin/users-access/unlock. Expires after 30 minutes, after which the access code must be entered again.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "id",
             "required": true,
             "in": "path",
@@ -1612,7 +1378,7 @@
             "description": "Account deleted."
           },
           "403": {
-            "description": "Caller is not an admin, or has not unlocked the Users section."
+            "description": "Caller is not an admin."
           },
           "404": {
             "description": "No account with that id."
@@ -1637,15 +1403,6 @@
         "operationId": "UsersController_resetLink",
         "parameters": [
           {
-            "name": "x-pulse-users-access",
-            "in": "header",
-            "description": "Users-section access ticket from POST /admin/users-access/unlock. Expires after 30 minutes, after which the access code must be entered again.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "id",
             "required": true,
             "in": "path",
@@ -1667,7 +1424,7 @@
             }
           },
           "403": {
-            "description": "Caller is not an admin, or has not unlocked the Users section."
+            "description": "Caller is not an admin."
           },
           "404": {
             "description": "No account with that id."
@@ -2631,9 +2388,10 @@
               }
             ]
           },
-          "meeting_date": {
+          "update_date": {
             "type": "string",
-            "description": "The TWG meeting date (YYYY-MM-DD) this update is for."
+            "description": "The date this update is for (YYYY-MM-DD): the day it was submitted, in Lagos time. For history imported from the TWG decks (no submitter), it is the TWG meeting date instead.",
+            "example": "2026-11-28"
           },
           "status": {
             "type": "string",
@@ -2654,7 +2412,7 @@
               "Delayed/at risk"
             ],
             "nullable": true,
-            "description": "Initiative status in the previous update (by meeting date). Null for the first update on record. Compare with `status` to show a transition."
+            "description": "Initiative status in the previous update (by update date). Null for the first update on record. Compare with `status` to show a transition."
           },
           "target": {
             "type": "string",
@@ -2676,7 +2434,7 @@
             "description": "Decision the TWG needs to make, if any."
           },
           "milestones": {
-            "description": "Milestones reported on in this update — the current milestone (is_current) first. Empty for updates submitted before milestone-level reporting existed.",
+            "description": "Read-only history: milestones a lead reported on in this update, the current milestone (is_current) first. Updates are initiative-level now, so this is empty for every new update and only populated for some submitted between migrations 006 and 008.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/UpdateMilestoneEntryDto"
@@ -2690,56 +2448,16 @@
         "required": [
           "id",
           "initiative_id",
-          "meeting_date",
+          "update_date",
           "status",
           "latest_update",
           "milestones",
           "created_at"
         ]
       },
-      "SubmitMilestoneEntryDto": {
-        "type": "object",
-        "properties": {
-          "milestone_id": {
-            "type": "string",
-            "description": "Milestone id (uuid). Must belong to the initiative being updated."
-          },
-          "is_current": {
-            "type": "boolean",
-            "description": "True for the milestone the initiative is currently on. At most one entry per submission may set this. Defaults to false.",
-            "default": false
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "Not started",
-              "In progress",
-              "Completed",
-              "Delayed/at risk"
-            ],
-            "description": "Milestone RAG status as of this update. Becomes the milestone's current status."
-          },
-          "note": {
-            "type": "string",
-            "description": "Progress note on this milestone since the last TWG."
-          },
-          "challenges": {
-            "type": "string",
-            "description": "Challenges on this milestone. If given, replaces the milestone's current challenges text; if omitted, the existing text is kept."
-          }
-        },
-        "required": [
-          "milestone_id",
-          "status"
-        ]
-      },
       "SubmitUpdateDto": {
         "type": "object",
         "properties": {
-          "meeting_date": {
-            "type": "string",
-            "description": "The TWG meeting date (YYYY-MM-DD) this update is for."
-          },
           "status": {
             "type": "string",
             "enum": [
@@ -2765,17 +2483,9 @@
           "decisions_needed": {
             "type": "string",
             "description": "Any decision the TWG needs to make on this initiative."
-          },
-          "milestones": {
-            "description": "Per-milestone detail: the milestone the initiative is currently on (flag it with is_current) plus any other milestones being reported on. Each milestone may appear once. Saved atomically with the update — if any entry is invalid, nothing is saved.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SubmitMilestoneEntryDto"
-            }
           }
         },
         "required": [
-          "meeting_date",
           "status",
           "latest_update"
         ]
@@ -2839,9 +2549,9 @@
             "type": "string",
             "description": "ISO timestamp this entry was submitted."
           },
-          "meeting_date": {
+          "update_date": {
             "type": "string",
-            "description": "The TWG meeting date (YYYY-MM-DD) of the update this entry was part of."
+            "description": "The date (YYYY-MM-DD) of the update this entry was part of."
           },
           "submitter": {
             "nullable": true,
@@ -2861,191 +2571,7 @@
           "is_current",
           "status",
           "created_at",
-          "meeting_date"
-        ]
-      },
-      "MeetingSummaryDto": {
-        "type": "object",
-        "properties": {
-          "meeting_date": {
-            "type": "string",
-            "description": "TWG meeting date (YYYY-MM-DD)."
-          },
-          "initiatives_updated": {
-            "type": "number",
-            "description": "Number of distinct initiatives with an update for this meeting."
-          },
-          "update_count": {
-            "type": "number",
-            "description": "Total update rows filed for this meeting (including resubmissions)."
-          }
-        },
-        "required": [
-          "meeting_date",
-          "initiatives_updated",
-          "update_count"
-        ]
-      },
-      "MeetingInitiativeDto": {
-        "type": "object",
-        "properties": {
-          "initiative_id": {
-            "type": "string",
-            "description": "Initiative id (uuid)."
-          },
-          "title": {
-            "type": "string",
-            "description": "Initiative title."
-          },
-          "current_status": {
-            "type": "string",
-            "enum": [
-              "Not started",
-              "In progress",
-              "Completed",
-              "Delayed/at risk"
-            ],
-            "description": "The initiative's status today (not at the meeting)."
-          },
-          "update": {
-            "nullable": true,
-            "description": "The update filed for this meeting. If more than one was filed, the latest submission (the one the snapshot used). Null if nothing was submitted for this meeting.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/InitiativeUpdateDto"
-              }
-            ]
-          },
-          "submission_count": {
-            "type": "number",
-            "description": "How many updates were filed for this initiative for this meeting (>1 means resubmitted)."
-          }
-        },
-        "required": [
-          "initiative_id",
-          "title",
-          "current_status",
-          "submission_count"
-        ]
-      },
-      "MeetingWorkstreamDto": {
-        "type": "object",
-        "properties": {
-          "workstream_id": {
-            "type": "string",
-            "description": "Workstream id (uuid)."
-          },
-          "workstream_name": {
-            "type": "string",
-            "description": "Workstream name."
-          },
-          "submitted_count": {
-            "type": "number",
-            "description": "Active initiatives in this workstream with an update for this meeting."
-          },
-          "initiatives": {
-            "description": "Every active initiative in the workstream.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MeetingInitiativeDto"
-            }
-          }
-        },
-        "required": [
-          "workstream_id",
-          "workstream_name",
-          "submitted_count",
-          "initiatives"
-        ]
-      },
-      "MeetingDetailDto": {
-        "type": "object",
-        "properties": {
-          "meeting_date": {
-            "type": "string",
-            "description": "TWG meeting date (YYYY-MM-DD)."
-          },
-          "total_initiatives": {
-            "type": "number",
-            "description": "Active (non-archived) initiatives — the denominator for submission coverage. Based on today's initiative list, so initiatives added after this meeting are counted too."
-          },
-          "submitted_count": {
-            "type": "number",
-            "description": "Active initiatives with at least one update for this meeting."
-          },
-          "workstreams": {
-            "description": "Active workstreams in display order.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MeetingWorkstreamDto"
-            }
-          }
-        },
-        "required": [
-          "meeting_date",
-          "total_initiatives",
-          "submitted_count",
-          "workstreams"
-        ]
-      },
-      "UsersAccessStatusDto": {
-        "type": "object",
-        "properties": {
-          "configured": {
-            "type": "boolean",
-            "description": "False when no access code has been set on this deployment yet — the Users section stays locked until an admin runs `npm run users:set-code` in backend/."
-          }
-        },
-        "required": [
-          "configured"
-        ]
-      },
-      "UnlockUsersSectionDto": {
-        "type": "object",
-        "properties": {
-          "accessCode": {
-            "type": "string",
-            "description": "The shared Users-section access code. Not the admin’s own login password."
-          }
-        },
-        "required": [
-          "accessCode"
-        ]
-      },
-      "UnlockUsersSectionResponseDto": {
-        "type": "object",
-        "properties": {
-          "ticket": {
-            "type": "string",
-            "description": "Short-lived ticket. Send it as the `x-pulse-users-access` header on every /admin/users request. Bound to this admin — useless with another account’s token."
-          },
-          "expiresAt": {
-            "type": "number",
-            "description": "Unix epoch milliseconds the ticket expires, after which the code must be re-entered."
-          }
-        },
-        "required": [
-          "ticket",
-          "expiresAt"
-        ]
-      },
-      "ChangeAccessCodeDto": {
-        "type": "object",
-        "properties": {
-          "currentAccessCode": {
-            "type": "string",
-            "description": "The access code currently in force."
-          },
-          "newAccessCode": {
-            "type": "string",
-            "description": "The new access code, at least 8 characters.",
-            "minLength": 8
-          }
-        },
-        "required": [
-          "currentAccessCode",
-          "newAccessCode"
+          "update_date"
         ]
       },
       "UserAccountDto": {

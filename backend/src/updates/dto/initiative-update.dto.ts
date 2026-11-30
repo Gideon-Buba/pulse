@@ -21,7 +21,7 @@ export class SubmitterDto {
   role!: UserRole;
 }
 
-/** One milestone reported on within an update. */
+/** One milestone reported on within an update (history filed before migration 008 only). */
 export class UpdateMilestoneEntryDto {
   @ApiProperty({ description: 'Entry id (uuid).' })
   id!: string;
@@ -75,7 +75,7 @@ export class UpdateMilestoneEntryDto {
   created_at!: string;
 }
 
-/** One row of the append-only fortnightly submission log for an initiative, with its milestone detail. */
+/** One row of the append-only update log for an initiative. */
 export class InitiativeUpdateDto {
   @ApiProperty({ description: 'Update id (uuid).' })
   id!: string;
@@ -97,8 +97,13 @@ export class InitiativeUpdateDto {
   })
   submitter!: SubmitterDto | null;
 
-  @ApiProperty({ description: 'The TWG meeting date (YYYY-MM-DD) this update is for.' })
-  meeting_date!: string;
+  @ApiProperty({
+    description:
+      'The date this update is for (YYYY-MM-DD): the day it was submitted, in Lagos time. For ' +
+      'history imported from the TWG decks (no submitter), it is the TWG meeting date instead.',
+    example: '2026-11-28',
+  })
+  update_date!: string;
 
   @ApiProperty({
     enum: RAG_STATUS_VALUES,
@@ -110,7 +115,7 @@ export class InitiativeUpdateDto {
     enum: RAG_STATUS_VALUES,
     nullable: true,
     description:
-      'Initiative status in the previous update (by meeting date). Null for the first update ' +
+      'Initiative status in the previous update (by update date). Null for the first update ' +
       'on record. Compare with `status` to show a transition.',
   })
   previous_status!: RagStatus | null;
@@ -142,8 +147,9 @@ export class InitiativeUpdateDto {
   @ApiProperty({
     type: [UpdateMilestoneEntryDto],
     description:
-      'Milestones reported on in this update — the current milestone (is_current) first. ' +
-      'Empty for updates submitted before milestone-level reporting existed.',
+      'Read-only history: milestones a lead reported on in this update, the current milestone ' +
+      '(is_current) first. Updates are initiative-level now, so this is empty for every new ' +
+      'update and only populated for some submitted between migrations 006 and 008.',
   })
   milestones!: UpdateMilestoneEntryDto[];
 
